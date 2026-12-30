@@ -257,3 +257,10 @@ The mouth-glowing frame (the spit warning) was drawn about 1% smaller and a few 
 `GAME_VERSION` near the top of `test.html` is shown small in the bottom-right of the Options screen.
 Started at 2.1 (19 Oct 2026). **Every update pushed to the test page raises it by 0.2** (2.1, 2.3, 2.5 ...),
 so Steven can tell which build he is playing. Mention the new number when reporting a change.
+
+## Version 4.1
+
+- `source/v41_patch.py` applies the whole update to `test.html` (v3.9). The new game code is in `source/stage2-build/v41.js`.
+- `source/stage2-build/crystal_art.py` draws the Stage 2 crystals and the three tunnel wall textures (made in code, no Gemini art).
+- `source/sound-effects/made-in-code/synth3.py` makes the 13 new sounds.
+- The pixel font (Press Start 2P, SIL Open Font License) is now built into the page; its licence is in `source/stage2-build/`.
