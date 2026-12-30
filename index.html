@@ -28,7 +28,7 @@ canvas.px{image-rendering:crisp-edges;image-rendering:pixelated}
 (()=>{
 'use strict';
 const W=480,H=270,SP=2,TAU=Math.PI*2,BOSS_AT=60;
-const GAME_VERSION='4.9';   // shown in Options; goes up by 0.2 with every update pushed to the test page
+const GAME_VERSION='5.1';   // shown in Options; goes up by 0.2 with every update pushed to the test page
 const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[(Math.random()*a.length)|0];
 // ---- fixed stages: seeded random numbers for everything that decides what a stage throws at you ----
 const NATIVE_RANDOM=Math.random,EARLY_WAVES=false;   // true: an empty screen calls the next wave early (makes stages vary with kill speed)
@@ -1027,7 +1027,7 @@ function drawEngines(){const g=DN.eng;if(!g)return;const im=DNA.eng.img;ctx.save
 const TROW_W=140,TROW_H=TROW_W*0.38571428571428573,TROW_DOMES=[0.121, 0.311, 0.502, 0.691, 0.88],TROW_DECK=0.0,TROWS=[1800,2320];
 const RC_W=120,RC_H=RC_W*0.39166666666666666,RC_CORE=[0.501, 0.49, 0.075],RC_SX=2950;
 ART.bs_dome={dw:16,dh:12,cr:0,core:[0,0],gc:'#ff7a3d',pal:PAL_EN};ART.bs_core={dw:RC_W,dh:RC_H,cr:0,core:[0,0],gc:'#ff7a3d',pal:PAL_HOT};
-Object.assign(DEF,{bs_dome:{hp:7,score:500,pw:1.6,drop:0.15},bs_core:{hp:150,score:25000,pw:4,drop:1}});
+Object.assign(DEF,{bs_dome:{hp:7,score:500,pw:1.6,drop:0.15},bs_core:{hp:30,score:25000,pw:4,drop:1}});
 function trowTopSX(sx){for(const s of TROWS)if(sx>=s&&sx<s+TROW_W)return hullTopSX(s+TROW_W/2)+22-TROW_H*(1-TROW_DECK);return H+50;}
 function dnLayout(){return {T:[330,640,1060,1260,1560,2700,3250,3500,3800],SG:[880,1420,3380],HT:[520,980,1340,2620,3150,3650,3900,4080]};}
 function dnHullExtras(){DN.blocks=[];for(const s of TROWS)for(const f of TROW_DOMES){const sx=s+f*TROW_W;E('bs_dome',BS.x0+sx,150,{sx,fireT:rnd(1,2.5)});}
@@ -2030,7 +2030,11 @@ function collide(){
     if(RING.e&&b.k!=='beam'&&ringBlocks(b)){b.dead=true;for(let i=0;i<3;i++)P(1,b.x,b.y,rnd(-200,-60),rnd(-120,120),0.18,1.5,0,C.gold,5);continue;}
     for(const e of enemies){if(e.dead||e.dying||e.hidden)continue;
       if(Math.abs(b.x-e.x)<e.hw&&Math.abs(b.y-e.y)<e.hh+(b.size||0)*0.6){
-        if(e.type==='bs_core'&&!coreWeak(e,b)){b.dead=true;armourClang();for(let i=0;i<2;i++)P(1,b.x,b.y,rnd(-220,-80),rnd(-140,140),0.16,1.4,0,C.gold,5);break;}
+        if(e.type==='bs_core'&&b.k==='drop'){b.dead=true;dropBoom(b.x,b.y);break;}   // bombs burst on the shell and shake the core
+        if(e.type==='bs_core'&&!coreWeak(e,b)){
+          const cx=e.x+(RC_CORE[0]-0.5)*RC_W,cy=e.y+(RC_CORE[1]-0.5)*RC_H,s=b.y+(b.vx>0?b.vy/b.vx*(cx-b.x):0);
+          if(b.x<cx&&b.vx>0&&Math.abs(s-cy)<=RC_CORE[2]*RC_W+4+(b.size||0)*0.6)continue;   // heading for the open window: fly on until it gets there
+          b.dead=true;armourClang();for(let i=0;i<2;i++)P(1,b.x,b.y,rnd(-220,-80),rnd(-140,140),0.16,1.4,0,C.gold,5);break;}
         if(e.isBoss&&(e.entering||e.shUp>0)){b.dead=true;for(let i=0;i<2;i++)P(1,b.x,b.y,rnd(-220,-80),rnd(-140,140),0.16,1.4,0,e.shUp>0?C.ice:C.gold,5);if(e.shUp>0)e.shHit=0.12;break;}   // no damage until the health bar is up, or while shielded
         if(e.type==='boss'&&enemies.some(t=>t.type==='ms_turret'&&t.host===e&&!t.dead&&Math.abs(b.y-t.y)<t.hh+2&&b.x<t.x+t.hw))continue;   // level with a hull turret: fly on until it reaches the turret
         if(e.weak){const wx=b.x-(e.x+e.weak[0]),wy=b.y-(e.y+e.weak[1]),wr=e.weak[2]+3;
