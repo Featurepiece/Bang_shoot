@@ -285,3 +285,7 @@ Build order, starting from v4.1's `test.html`:
 ## Version 4.9 (stage 4 to 5 handover)
 
 `python3 source/v49_patch.py <v4.7 test.html> test.html`. If the stage 5 music ran even 0.05 s behind the stage-clear countdown, stage 4 took control back at zero and stage 5 never started.
+
+## Version 5.1 (Dreadnought reactor)
+
+`python3 source/v51_patch.py <v4.9 test.html> test.html`. Shots aimed level with the reactor's window now fly on to the core instead of dying on the edge of its shell, bombs hurt it, and its health is 48 on Medium (was 240).
