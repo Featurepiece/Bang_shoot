@@ -28,7 +28,7 @@ canvas.px{image-rendering:crisp-edges;image-rendering:pixelated}
 (()=>{
 'use strict';
 const W=480,H=270,SP=2,TAU=Math.PI*2,BOSS_AT=60;
-const GAME_VERSION='4.3';   // shown in Options; goes up by 0.2 with every update pushed to the test page
+const GAME_VERSION='4.5';   // shown in Options; goes up by 0.2 with every update pushed to the test page
 const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[(Math.random()*a.length)|0];
 // ---- fixed stages: seeded random numbers for everything that decides what a stage throws at you ----
 const NATIVE_RANDOM=Math.random,EARLY_WAVES=false;   // true: an empty screen calls the next wave early (makes stages vary with kill speed)
@@ -281,7 +281,7 @@ function say(name,prio){
   }
   const src=ac.createBufferSource(),g=ac.createGain();src.buffer=b;g.gain.value=1;src.connect(g);g.connect(A.master);src.start();
   VOICE.cur={s:src,g,end:ac.currentTime+b.duration};VOICE.prio=prio;
-  duck(0.5,b.duration+0.3);return true;
+  duck(0.72,b.duration+0.2);return true;
 }
 function sayPickup(name){if(!A.ctx)return;const t=A.ctx.currentTime;if(t-VOICE.lastPickup<1.2)return;if(say(name,1))VOICE.lastPickup=t;}
 // Title stings: one is picked at random each time the game is launched (add more files to this list)
@@ -395,11 +395,11 @@ function duck(level,recover){
   if(!A.duck)return;const g=A.duck.gain,t=A.ctx.currentTime;
   A.duckUntil=Math.max(A.duckUntil||0,t+0.05+recover);
   // setTargetAtTime glides from wherever the level currently is, so no browser has to report it correctly
-  g.cancelScheduledValues(t);g.setTargetAtTime(level,t,0.012);g.setTargetAtTime(1,t+0.05+recover*0.6,Math.max(0.05,recover*0.15));
+  g.cancelScheduledValues(t);g.setTargetAtTime(level,t,0.03);g.setTargetAtTime(1,t+0.05+recover*0.6,Math.max(0.05,recover*0.15));
 }
 // music watchdog: never let the music stay turned down, and restart a track that should be playing but isn't
 function musicWatchdog(){
-  const ac=A.ctx;if(!ac||ac.state!=='running'||!A.duck)return;const t=ac.currentTime,g=A.duck.gain;
+  const ac=A.ctx;if(ac&&ac.state!=='running'&&ac.state!=='closed'&&!G.paused&&!document.hidden){try{ac.resume().catch(()=>{});}catch(e){}}if(!ac||ac.state!=='running'||!A.duck)return;const t=ac.currentTime,g=A.duck.gain;
   if(t>(A.duckUntil||0)+0.6&&g.value<0.95){g.cancelScheduledValues(t);g.setTargetAtTime(1,t,0.08);}
   if(M.want&&!M.node&&MUSIC[M.want]&&MUSIC[M.want].buf&&!G.paused)playMusic(M.want,M.wantOff,0.3);
   if(M.node&&M.gain&&t-M.startedAt>3&&M.gain.gain.value<0.9){const mg=M.gain.gain;mg.cancelScheduledValues(t);mg.setTargetAtTime(1,t,0.1);}
@@ -413,7 +413,7 @@ function setMusicOn(v){
 function initAudio(){
   if(A.ctx){if(A.ctx.state==='suspended')A.ctx.resume();return;}
   try{
-    const ac=new (window.AudioContext||window.webkitAudioContext)();A.ctx=ac;
+    const AC=window.AudioContext||window.webkitAudioContext;let ac;try{ac=new AC({latencyHint:0.045});}catch(e){ac=new AC();}A.ctx=ac;   // the default keeps only 10 ms of sound in hand, so any hiccup is a gap in the music
     const comp=ac.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=6;comp.connect(ac.destination);
     A.master=ac.createGain();A.master.gain.value=0.55;A.master.connect(comp);
     A.mus=ac.createGain();A.mus.gain.value=musicOn?MUSIC_VOL:0;A.mus.connect(comp);
@@ -442,7 +442,7 @@ const now=()=>performance.now()/1000;
 const sfx={
   shoot(r,v){const n=now();if(n-A.shot<0.07)return;A.shot=n;if(!samp('blaster',v||0.42,(r||1)*rnd(0.93,1.08)))tone('square',1300,320,0.06,0.03);},
   tick(){const n=now();if(n-A.tick<0.045)return;A.tick=n;tone('triangle',700,180,0.04,0.04);},
-  boom(pw){const n=now();if(pw<2&&n-A.boom<0.05)return;A.boom=n;if(pw>=4)duck(0.45,0.9);
+  boom(pw){const n=now();if(pw<2&&n-A.boom<0.05)return;A.boom=n;if(pw>=4)duck(0.75,0.5);
     const r=rnd(0.92,1.08);
     const ok=pw>=6?samp('bossDeath',1,1):pw>=3?samp('large',0.9,pw>=4?r*0.9:r):pw>=1.7?samp('medium',0.8,r):samp('small',0.55+0.15*pw,pw<1?r*1.12:r);
     if(ok){if(pw>=3)tone('sine',120,30,0.5,0.22);return;}
@@ -450,7 +450,7 @@ const sfx={
     if(pw>=1)tone('sine',150,32,0.2+0.14*pw,Math.min(0.6,0.2+0.06*pw));},
   pickup(){if(samp('powerup',0.6,1))return;[523,659,784,1047].forEach((f,i)=>tone('square',f,f*1.01,0.08,0.05,i*0.06));},
   die(){duck(0.3,1.5);if(samp('large',1,0.82)){tone('sawtooth',420,40,1.1,0.07);return;}noiseHit(1.3,0.65,5200,50);tone('sawtooth',420,40,1.1,0.12);tone('sine',120,25,1,0.5);},
-  bomb(){duck(0.35,1.2);if(samp('bomb',1,1))return;noiseHit(1.8,0.7,6500,40);tone('sine',95,24,1.6,0.6);tone('sawtooth',60,30,1.2,0.1);},
+  bomb(){duck(0.6,0.8);if(samp('bomb',1,1))return;noiseHit(1.8,0.7,6500,40);tone('sine',95,24,1.6,0.6);tone('sawtooth',60,30,1.2,0.1);},
   alarm(){if(samp('alarm',0.6,1))return;for(let i=0;i<6;i++)tone('square',i%2?330:440,i%2?330:440,0.22,0.06,i*0.4);},
   roar(){if(samp('roar',1,1))return;tone('sawtooth',70,35,0.9,0.18);noiseHit(0.8,0.4,2500,60);},
   clear(){[392,523,659,784,1047,1319].forEach((f,i)=>tone('square',f,f,0.12,0.05,i*0.09));}
@@ -2747,7 +2747,7 @@ function drawOptions(){
     if(typeof v==='number'){for(let k=0;k<10;k++){ctx.fillStyle=k<v?(on?C.gold:C.ember):'rgba(255,255,255,.15)';ctx.fillRect(262+k*13,y-4,10,8);}}
     else if(v!==null){ctx.textAlign='right';txt(v,392,y,on?C.gold:C.white);}});
   ctx.globalAlpha=0.6;centerText(touchUI?'Tap left/right side of a row to change it':'Left/right to change',204,8,'#d9c8ff');ctx.globalAlpha=1;
-  ctx.font=F(6);ctx.textAlign='right';ctx.textBaseline='middle';ctx.globalAlpha=0.45;txt('Ver. '+GAME_VERSION,404,219,'#b9a8e8');ctx.globalAlpha=1;ctx.textAlign='left';
+  ctx.font=F(6);ctx.textAlign='right';ctx.textBaseline='middle';ctx.globalAlpha=0.45;{const g=soundGaps();txt((g===null?'':'Sound gaps '+g+'   ')+'Ver. '+GAME_VERSION,404,219,'#b9a8e8');}ctx.globalAlpha=1;ctx.textAlign='left';
 }
 function drawJukebox(){
   heading(MENU.sync?'Lyric sync':'Jukebox',16);
@@ -5125,12 +5125,19 @@ function drawDust(){const th=bgTheme(),c=[['#ffb07a','#ff6a5a'],['#ffd0ff','#a08
 /* ---------- 3D sound: sounds come from where they happen, and each stage has its own echo ---------- */
 let SNDX=null;
 const ROOM={1:[0.7,0.07,2600],2:[2.3,0.30,6500],3:[1.1,0.20,1500],4:[0.5,0.05,3000],5:[1.7,0.24,4200]};let roomOn=0;
-function roomTick(){const ac=A.ctx;if(!ac||!A.master)return;const st=G.state==='play'?stageIndex(G.stage):1;if(!A.send){A.send=ac.createGain();A.rev=ac.createConvolver();A.master.connect(A.send);A.send.connect(A.rev);A.rev.connect(ac.destination);A.send.gain.value=0;}
-  if(st===roomOn)return;roomOn=st;const [len,wet,cut]=ROOM[st]||ROOM[1],n=Math.floor(ac.sampleRate*len),b=ac.createBuffer(2,n,ac.sampleRate);
-  for(let c=0;c<2;c++){const d=b.getChannelData(c);let lp=0;const k=1-Math.exp(-TAU*cut/ac.sampleRate),pre=Math.floor(ac.sampleRate*(st===2?0.035:0.015));for(let i=pre;i<n;i++){const t=(i-pre)/(n-pre);lp+=((nativeRng()*2-1)-lp)*k;d[i]=lp*Math.pow(1-t,3.2);}
-    if(st===2||st===5)for(let e=1;e<5;e++){const i=Math.floor(ac.sampleRate*(0.045*e+0.011*c*e));if(i<n)d[i]+=0.5/e;}}
-  const t=ac.currentTime;A.send.gain.setTargetAtTime(0,t,0.03);setTimeout(()=>{try{A.rev.buffer=b;A.send.gain.setTargetAtTime(wet,ac.currentTime,0.1);}catch(e){}},160);}
-function panNode(){const ac=A.ctx,x=SNDX!==null?SNDX:CUR_E&&!CUR_E.dead?CUR_E.x:null;if(x===null||!ac.createStereoPanner)return A.master;const p=ac.createStereoPanner();p.pan.value=clamp((x-W/2)/(W/2),-1,1)*0.6;p.connect(A.master);return p;}
+// echo made from four short repeating delays: a fraction of the work of a recorded room (convolver), which starved the music
+const ECHO_D=[0.0531,0.0677,0.0797,0.0971];
+function roomBuild(){const ac=A.ctx;A.send=ac.createGain();A.send.gain.value=0;A.echoLp=ac.createBiquadFilter();A.echoLp.type='lowpass';A.echoLp.Q.value=0.3;const mg=ac.createChannelMerger(2);
+  A.master.connect(A.send);A.send.channelCount=1;A.send.channelCountMode='explicit';A.send.connect(A.echoLp);
+  A.echoFb=ECHO_D.map((d,i)=>{const dl=ac.createDelay(0.2),g=ac.createGain();dl.delayTime.value=d;g.gain.value=0;A.echoLp.connect(dl);dl.connect(g);g.connect(dl);dl.connect(mg,0,i%2);return g;});mg.connect(ac.destination);}
+function roomTick(){const ac=A.ctx;if(!ac||!A.master)return;if(!A.send)roomBuild();const st=G.state==='play'?stageIndex(G.stage):1;
+  if(st===roomOn)return;roomOn=st;const [len,wet,cut]=ROOM[st]||ROOM[1],t=ac.currentTime;
+  A.echoLp.frequency.setTargetAtTime(cut,t,0.1);ECHO_D.forEach((d,i)=>A.echoFb[i].gain.setTargetAtTime(Math.pow(10,-3*d/len),t,0.1));A.send.gain.setTargetAtTime(wet*ECHO_K,t,0.1);}
+const ECHO_K=0.26;   // matches the loudness of the 4.3 echo
+// seven fixed positions from left to right, shared by every sound, instead of a new one for each
+function panNode(){const ac=A.ctx,x=SNDX!==null?SNDX:CUR_E&&!CUR_E.dead?CUR_E.x:null;if(x===null||!(x===x)||!ac.createStereoPanner)return A.master;
+  const i=Math.round((clamp((x-W/2)/(W/2),-1,1)+1)*3);if(i===3)return A.master;const P=A.pans||(A.pans=[]);if(!P[i]){P[i]=ac.createStereoPanner();P[i].pan.value=(i-3)/3*0.6;P[i].connect(A.master);}return P[i];}
+function soundGaps(){const p=A.ctx&&(A.ctx.playbackStats||A.ctx.playoutStats);if(!p)return null;const n=p.underrunEvents!==undefined?p.underrunEvents:p.fallbackFramesEvents;return n===undefined?null:n;}
 
 /* ---------- Stage 5 running order, locked to Final Battle (the full track) ----------
    factory waves -> The Crane -> blast door -> assembly hall with stamping presses -> the foundry -> the Iron Express -> Titan Prime */

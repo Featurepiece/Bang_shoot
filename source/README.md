@@ -273,3 +273,7 @@ Build order, starting from v4.1's `test.html`:
 
 - `source/worlds/world_art.py` paints the skies, planets, mountains, city, hive interior, ground plating, boulders and the Iron Express.
 - Stage 5 now plays the full Final Battle track (`music/full/stage5.mp3`).
+
+## Version 4.5 (music drop-outs)
+
+`python3 source/v45_patch.py <v4.3 test.html> test.html`. Echo made from four short delays instead of a convolver, seven shared pan positions, a 45 ms sound buffer, gentler music dips, automatic restart if the browser stops the sound, and a "Sound gaps" count beside the version in Options.
