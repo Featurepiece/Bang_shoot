@@ -281,3 +281,7 @@ Build order, starting from v4.1's `test.html`:
 ## Version 4.7 (Brood Beetle)
 
 `python3 source/beetle/beetle_parts.py` cuts the original picture into 12 parts (`beetle_parts.json`); `python3 source/v47_patch.py <v4.5 test.html> test.html` adds them with the joints and animation in `source/beetle/beetle.js`.
+
+## Version 4.9 (stage 4 to 5 handover)
+
+`python3 source/v49_patch.py <v4.7 test.html> test.html`. If the stage 5 music ran even 0.05 s behind the stage-clear countdown, stage 4 took control back at zero and stage 5 never started.

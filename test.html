@@ -28,7 +28,7 @@ canvas.px{image-rendering:crisp-edges;image-rendering:pixelated}
 (()=>{
 'use strict';
 const W=480,H=270,SP=2,TAU=Math.PI*2,BOSS_AT=60;
-const GAME_VERSION='4.7';   // shown in Options; goes up by 0.2 with every update pushed to the test page
+const GAME_VERSION='4.9';   // shown in Options; goes up by 0.2 with every update pushed to the test page
 const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[(Math.random()*a.length)|0];
 // ---- fixed stages: seeded random numbers for everything that decides what a stage throws at you ----
 const NATIVE_RANDOM=Math.random,EARLY_WAVES=false;   // true: an empty screen calls the next wave early (makes stages vary with kill speed)
@@ -1242,7 +1242,7 @@ function dnTick(dt){const T=sxClock(DN);
 const CARRY={1:[[56,'W'],[76,'S'],[120,'W'],[146,'W']],2:[[13,'W'],[34,'D'],[57,'W'],[97,'S'],[108,'W'],[118,'W']],3:[[45,'W'],[75,'R'],[110,'W'],[135,'W']],4:[[22,'W'],[60,'B'],[100,'W'],[130,'W']],5:[[24,'W'],[42,'S'],[57,'W'],[70,'B'],[80,'W'],[92,'W'],[103,'W']]};
 function carryClock(){if(s2On())return sxClock(S2);if(s5On())return sxClock(S5);if(G.stage===1&&s1On())return s1Clock();if(G.stage===3&&MUSIC.stage3h)return sxClock(HV);if(G.stage===4&&MUSIC.stage4d)return sxClock(DN);return G.stageT;}
 function carryTick(){return inStream('carry',carryTick_);}
-function carryTick_(){if(G.state!=='play'||G.pre||G.boss||G.clearT>0||G.ending)return;const L=CARRY[G.stage];if(!L)return;G.cDone=G.cDone||{};const T=carryClock();
+function carryTick_(){if(G.state!=='play'||G.pre||G.boss||G.clearT>0||G.clearing||G.ending)return;const L=CARRY[G.stage];if(!L)return;G.cDone=G.cDone||{};const T=carryClock();
   for(let i=0;i<L.length;i++){if(G.cDone[i]||T<L[i][0])continue;G.cDone[i]=1;let k=L[i][1];
     if(k==='S'&&G.speed>=4)k='B';if(k==='D'&&DR.on)k='B';if(k==='R'&&G.rear)k='B';
     const y=rnd(55,H-85),e=E('drone',W+30,y,{baseY:y,amp:9,freq:1.4,phase:0,spd:42,carry:k});e.hp=e.max=5*hpScale();e.score=1000;e.hw=16;e.hh=10;}}
@@ -1265,7 +1265,7 @@ function drawCarryGlow(e){const pu=0.5+0.5*Math.sin(G.t*7);ctx.save();ctx.global
 function director(dt){
   if(G.ending)return;   // the game (or a practice run) has been won: no more waves or bosses
   G.stageT+=dt;if(G.rush){if(rushTick(dt))return;}else carryTick();
-  if(isBattle()&&!(G.clearT>0)){if(MUSIC.stage4d){if(!G.pre)dnTick(dt);}else bsDirector(dt);return;}   // after the bridge falls, the normal stage-clear countdown takes over
+  if(isBattle()&&!(G.clearT>0||G.clearing)){if(MUSIC.stage4d){if(!G.pre)dnTick(dt);}else bsDirector(dt);return;}   // after the bridge falls, the normal stage-clear countdown takes over
   if(G.pre){bossApproach(dt);return;}
   if(G.boss&&!G.boss.entering&&!G.boss.dying&&G.state==='play'){
     G.bossDropT=(G.bossDropT===undefined?8:G.bossDropT)-dt;
