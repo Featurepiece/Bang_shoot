@@ -277,3 +277,7 @@ Build order, starting from v4.1's `test.html`:
 ## Version 4.5 (music drop-outs)
 
 `python3 source/v45_patch.py <v4.3 test.html> test.html`. Echo made from four short delays instead of a convolver, seven shared pan positions, a 45 ms sound buffer, gentler music dips, automatic restart if the browser stops the sound, and a "Sound gaps" count beside the version in Options.
+
+## Version 4.7 (Brood Beetle)
+
+`python3 source/beetle/beetle_parts.py` cuts the original picture into 12 parts (`beetle_parts.json`); `python3 source/v47_patch.py <v4.5 test.html> test.html` adds them with the joints and animation in `source/beetle/beetle.js`.
