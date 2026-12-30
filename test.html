@@ -28,7 +28,7 @@ canvas.px{image-rendering:crisp-edges;image-rendering:pixelated}
 (()=>{
 'use strict';
 const W=480,H=270,SP=2,TAU=Math.PI*2,BOSS_AT=60;
-const GAME_VERSION='5.1';   // shown in Options; goes up by 0.2 with every update pushed to the test page
+const GAME_VERSION='5.3';   // shown in Options; goes up by 0.2 with every update pushed to the test page
 const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[(Math.random()*a.length)|0];
 // ---- fixed stages: seeded random numbers for everything that decides what a stage throws at you ----
 const NATIVE_RANDOM=Math.random,EARLY_WAVES=false;   // true: an empty screen calls the next wave early (makes stages vary with kill speed)
@@ -365,6 +365,7 @@ function decodeMusic(){
 function loadTrack(name){const t=MUSIC[name];if(!t||t.buf||t.loading||!A.ctx)return;t.loading=true;
   fetch(t.src).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(ab=>new Promise((res,rej)=>{const pr=A.ctx.decodeAudioData(ab,res,rej);if(pr&&pr.then)pr.then(res,rej);}))
     .then(buf=>{t.buf=buf;if(M.want===name&&!M.node)playMusic(name,M.wantOff,0.2);}).catch(()=>{t.loading=false;});}
+function trackTime(){return M.node&&!(M.hold&&!M.hold.rel)?M.offset+(A.ctx.currentTime-M.startedAt):trackPos();}   // like trackPos, but keeps counting past the loop
 function trackPos(){
   if(!M.node)return 0;const t=MUSIC[M.name];let p=M.offset+(A.ctx.currentTime-M.startedAt);
   if(M.hold&&!M.hold.rel){const h=M.hold;if(p>=h.B)p=h.A+(p-h.A)%(h.B-h.A);return p;}
@@ -697,7 +698,7 @@ function miniHold(c,cfg){
   return c;}
 function s1Clock(){
   const g=S1.DROP+G.stageT;let c=g;
-  if(M.name==='stage1'&&M.node){const p=trackPos();if(p>=(G.s1c||0)-2)c=Math.max(p,g-1.0);}   // follow the music, never more than 1 s behind the game
+  if(M.name==='stage1'&&M.node){const p=trackTime();if(p>=(G.s1c||0)-2){c=Math.max(p,g-1.0);if(c>g)G.stageT+=c-g;}}   // follow the music, never more than 1 s behind the game
   c=miniHold(c,{A:S1.WARDEN,B:S1.GATE,track:'stage1',DROP:S1.DROP});
   return G.s1c=Math.max(G.s1c||0,c);}
 function s1Reset(){G.s1W=null;G.s1wI=0;G.s1c=0;G.s1Pre=false;G.s1BossMus=false;G.s1Tun=false;G.s1Haz=false;gateReset();RING.e=null;RING.debris.length=0;}
@@ -862,7 +863,7 @@ function drawRingDebris(){if(!RING.debris.length||!POD.grey)return;ctx.save();ct
 
 /* ================= music-locked stages 3 (the Hive) and 4 (the Dreadnought) ================= */
 function sxClock(cfg){const g=cfg.DROP+G.stageT;let c=g;
-  if(M.name===cfg.track&&M.node){const p=trackPos();if(p>=(G.sxc||0)-2)c=Math.max(p,g-1.0);}
+  if(M.name===cfg.track&&M.node){const p=trackTime();if(p>=(G.sxc||0)-2){c=Math.max(p,g-1.0);if(c>g)G.stageT+=c-g;}}
   if(cfg===S5)c=miniHold(c,{A:S5.MINI,B:S5.DOOR,track:'stage5',DROP:S5.DROP});
   if(cfg===S2)c=miniHold(c,{A:S2.MINI,B:S2.WALLS,track:'stage2',DROP:S2.DROP});
   if(cfg===HV)c=miniHold(c,{A:HV.MINI,B:HV.WALLS,track:'stage3h',DROP:HV.DROP});
@@ -1773,7 +1774,7 @@ function podWeapon(p){return WEAPONS[(p.wi+Math.floor(p.t/1.0))%4];}   // weapon
 function dropBoom(x,y){
   explode(x,y,1.3,[C.white,C.gold,C.ember]);
   for(const e of enemies){if(e.dead||e.dying||e.entering||e.hidden||e.prot)continue;const dx=Math.max(0,Math.abs(e.x-x)-e.hw),dy=Math.max(0,Math.abs(e.y-y)-e.hh);
-    if(dx*dx+dy*dy<18*18)hitEnemy(e,5,x,y);}
+    if(e.type==='bs_hatch'){if(Math.abs(e.x-x)<28&&Math.abs(e.y-y)<34)hitEnemy(e,99,x,y);}else if(dx*dx+dy*dy<18*18)hitEnemy(e,5,x,y);}
 }
 function swapWeapon(){
   if(!G.stash||G.state!=='play'||G.paused||!pl.alive)return;
@@ -1782,7 +1783,7 @@ function swapWeapon(){
   P(3,pl.x,pl.y,0,0,0.3,4,30,WCOL[w]);rumble(0.2,0.4,90,true);
 }
 const HOMING_RANGE=190,WDMG=1.15;   // player weapon damage scale
-function nearestEnemy(x,y,lock){let best=null,bd=1e9;for(const e of enemies){if(e.dead||e.dying||e.entering||e.hidden||e.prot||e.x>W+10||e.x<x-40||e.type==='mb_magnet')continue;if(lock&&Math.hypot(e.x-pl.x,e.y-pl.y)>HOMING_RANGE+(e.isBoss?60:0))continue;let d=(e.x-x)**2+(e.y-y)**2;if(e.type==='titan'||(e.type||'').startsWith('tp_'))d*=0.25;if(d<bd){bd=d;best=e;}}return best;}
+function nearestEnemy(x,y,lock){let best=null,bd=1e9;for(const e of enemies){if(e.dead||e.dying||e.entering||e.hidden||e.prot||e.x>W+10||e.x<x-40||e.type==='mb_magnet'||e.type==='bs_hatch')continue;if(lock&&Math.hypot(e.x-pl.x,e.y-pl.y)>HOMING_RANGE+(e.isBoss?60:0))continue;let d=(e.x-x)**2+(e.y-y)**2;if(e.type==='titan'||(e.type||'').startsWith('tp_'))d*=0.25;if(d<bd){bd=d;best=e;}}return best;}
 const PAT=[null,[[0,0]],[[-4,0],[4,0]],[[0,0],[-3,-0.12],[3,0.12]],[[-4,0],[4,0],[-3,-0.16],[3,0.16]],
   [[0,0],[-5,0],[5,0],[-3,-0.14],[3,0.14],[-2,-0.28],[2,0.28]]];
 function fireWeapon(x,y,lv,w,sc,tm){
@@ -2679,7 +2680,7 @@ const GUIDE=[
  [3,'mother','Hive Mother','Lobs acid and lays eggs that hatch into Darts. Later fires acid bursts, then flashes an edge across the screen before sweeping that half with acid.',['acid','bram'],'Boss'],
  [4,'bs_turret','Deck turret','Twin-barrel turret on the deck. Shielded while a shield generator in front of it still stands.',['shot']],
  [4,'bs_shield','Shield generator','Protects the turrets behind it. Destroy it to open them up.',[]],
- [4,'bs_hatch','Missile hatch','Opens, fires a missile that climbs then homes in, and closes. Can only be hit while open.',['msl']],
+ [4,'bs_hatch','Missile hatch','Opens, fires a missile that climbs then homes in, and closes. Guns cannot reach it: drop a bomb on it while it is open.',['msl']],
  [4,'bs_gun','Main gun','Rises from the deck. It tracks you, locks on (solid red line) and fires a beam: get out of its line. Its coils glow while it charges. Hit them then for big damage.',['gbeam','shot'],'Boss'],
  [4,'bs_bridge','Dreadnought bridge','The command tower. Its cannon, lens and rockets fire through the gun fight. Then the ship bolts right: chase it and hit its engines to break it apart.',['shot2','msl2'],'Target'],
  [5,'drone','Rivet drone','Robot drone that weaves in lines and fires rivets on harder settings.',['shot','ram'],0,'r_drone'],
@@ -2734,6 +2735,7 @@ function drawGuide(){
   const hp=guideHP(g),Y=176;ctx.fillStyle='rgba(180,140,255,.25)';ctx.fillRect(28,Y-10,424,1);
   txt('Toughness',28,Y,'#b9a8e8');
   if(hp.core){txt('Core '+hp.core+', arms and pods '+hp.parts,124,Y,C.white);}
+  else if(g.k==='bs_hatch')txt('1 bomb while open',124,Y,C.white);
   else{const v=clamp(Math.log10(Math.max(1,hp.n))/Math.log10(1200),0.03,1);ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(124,Y-3,120,6);ctx.fillStyle=C.hot;ctx.fillRect(124,Y-3,120*v,6);
     txt(hp.n+(hp.n===1?' Pulse hit':' Pulse hits'),252,Y,C.white);}
   txt('Damage',28,Y+14,'#b9a8e8');
@@ -3316,7 +3318,7 @@ function updateBSPart(e,dt,d){
     e.y=hullTopSX(e.sx)-ART.bs_shield.dh/2+4;
   }else if(e.type==='bs_hatch'){
     e.y=hullTopSX(e.sx)+26;e.ht-=dt*DF.fire;
-    if(e.hst==='closed'){e.frame=0;e.prot=true;if(e.ht<=0&&e.x<W-10&&e.x>30&&G.state==='play'){e.hst='open';e.ht=1.3;e.fired=false;tone('square',160,90,0.15,0.03);}}
+    if(e.hst==='closed'){e.frame=0;e.prot=true;if(e.ht<=0&&e.x<W-10&&e.x>30&&G.state==='play'){e.hst='open';e.ht=2;e.fired=false;if((G.seen.hatchTip||0)<2&&e.x<W*0.8){G.seen.hatchTip=(G.seen.hatchTip||0)+1;popups.push({x:e.x,y:e.y-44,txt:'Bomb it: '+(GP.active?'RB':'F'),col:C.gold,t:1.8});}tone('square',160,90,0.15,0.03);}}
     else{e.frame=1;e.prot=false;if(!e.fired&&e.ht<1.0){e.fired=true;eb.push({x:e.x,y:e.y-14,vx:0,vy:-(80+15*d)*DF.spd,acc:-60,r:3,dead:false,col:'#ff7a3d',m:true,hx:true});samp('blaster',0.3,0.5);}
       if(e.ht<=0){e.hst='closed';e.ht=rnd(2.5,4.5)/d;}}
   }else if(e.type==='bs_bridge'){
@@ -5201,7 +5203,7 @@ function soundGaps(){const p=A.ctx&&(A.ctx.playbackStats||A.ctx.playoutStats);if
 const S5={track:'stage5',DROP:14.662,MINI:29.3,DOOR:46.8,FOUNDRY:76.1,TRAIN:105.0,END:134.6,W:null,wi:0};
 MUSIC.stage5.src='music/full/stage5.mp3';MUSIC.stage5.ls=111.2;MUSIC.stage5.le=134.6;
 function s5On(){return G.stage===5&&!!MUSIC.stage5;}
-function s5Reset(){S5.W=null;S5.wi=0;Object.assign(TR,{on:false,x:0,list:[],wr:[],leave:false,done:false,v:0,horn:0});}
+function s5Reset(){S5.W=null;S5.wi=0;S5.idle=0;S5.fill=0;Object.assign(TR,{on:false,x:0,list:[],wr:[],leave:false,done:false,v:0,horn:0});}
 const S5W_=()=>{const d=diff(),
     line=(n,y,amp)=>{for(let i=0;i<n;i++)E('drone',W+20+i*26,y,{baseY:y,amp,freq:2.6,phase:i*0.6,spd:80+8*d});},
     vee=y=>{for(let i=0;i<5;i++){const o=i-2;E('drone',W+20+Math.abs(o)*20,y+o*18,{baseY:y+o*18,amp:6,freq:2,phase:0,spd:85+8*d});}},
@@ -5229,7 +5231,10 @@ function s5Tick(dt){const T=sxClock(S5);
   if(FL.door&&!FL.opened){if(T>S5.FOUNDRY-8&&!FL.door.dead)kill(FL.door);S5.wi=Math.max(S5.wi,0);s5Skip(T);return true;}
   if(T>=S5.FOUNDRY)flAct3();
   if(T>=S5.TRAIN&&!TR.on&&!TR.done&&T<S5.END-14)trStart();
-  s5Script(T);return true;}
+  s5Script(T);
+  if(TR.done&&T<S5.END-6){const busy=enemies.some(e=>!e.dead&&!e.dying&&e.x>-10&&e.x<W+40);S5.idle=busy?0:(S5.idle||0)+dt;
+    if(S5.idle>0.8&&G.state==='play'){S5.idle=0;const L=S5.W.filter(w=>w[0]===87.6||w[0]===93.6||w[0]===99.6);S5.fill=((S5.fill||0)+1)%L.length;L[S5.fill][1]();}}
+  return true;}
 function s5Skip(T){if(!S5.W)S5.W=S5W_();while(S5.wi<S5.W.length&&T>=S5.W[S5.wi][0])S5.wi++;}
 
 /* ---------- the Iron Express: an armoured train you overhaul from behind. Break it wagon by wagon; fuel tanks take their neighbours with them ---------- */

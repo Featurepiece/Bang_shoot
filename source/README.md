@@ -289,3 +289,9 @@ Build order, starting from v4.1's `test.html`:
 ## Version 5.1 (Dreadnought reactor)
 
 `python3 source/v51_patch.py <v4.9 test.html> test.html`. Shots aimed level with the reactor's window now fly on to the core instead of dying on the edge of its shell, bombs hurt it, and its health is 48 on Medium (was 240).
+
+## Version 5.3 (full check)
+
+`python3 source/v53_patch.py <v5.1 test.html> test.html`. Missile hatches are a bomb target (guns cannot reach them), waves keep coming if the train is beaten early, and the stage clocks no longer stall when a track loops or changes while the music runs ahead of the game (slow PCs).
+
+`source/tests` holds the test scripts (Playwright). `mkm.py <game> hm.html` then `fullgame.py hm.html <lag> <rate> 0 <difficulty>` plays the whole game with a simulated music clock; `fullgame_deaths.py` does the same with a game over and continue in every phase; `audit.py` logs gun damage taken by every enemy.
