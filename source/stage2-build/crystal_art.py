@@ -93,31 +93,34 @@ def cells(S,n,col,rng,kind):
     v*=.62   # walls stay darker than anything you have to dodge
     r=ramp(col);kk=np.clip(v*(len(r)-1),0,len(r)-1);lo=np.floor(kk).astype(int)
     b=np.array([[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]])/16+1/32;B=np.tile(b,(S//4,S//4));return Image.fromarray(r[np.clip(lo+((kk-lo)>B),0,len(r)-1)].astype(np.uint8),'RGB')
-out={};prev=[]
-def add(k,im,scale,q=90):out[k]={'uri':uri(im,q),'w':im.width/scale,'h':im.height/scale};prev.append((k,im))
-# scenery clusters: far (dim) and near (rich)
-for i,(w,h,n) in enumerate([(70,96,5),(96,70,6),(60,120,4),(110,100,7)]):add(f'far{i}',cluster(w,h,n,'deep',R),2)
-for i,(w,h,n) in enumerate([(84,76,5),(110,60,6),(64,92,4)]):add(f'near{i}',cluster(w,h,n,'violet',R,'pink'),2)
-# wall blocks: ordinary, and the glowing weak kind
-for k,c in(('blk0','violet'),('blk1','violet'),('blk2','violet'),('weak','pink')):
-    a,m=polygem(76,74,int(R.integers(5,8)),c,R,table=.5,rot=R.random()*3,jag=.1);m2=np.pad(m,1);add(k,finish(np.pad(a,((1,1),(1,1),(0,0))),m2),2.6)
-# mirror: a tall thin cut plate
-a,m=polygem(64,116,6,'violet',R,table=.6,rot=.5,jag=.06,gloss=1.6);add('mirror',finish(np.pad(a,((1,1),(1,1),(0,0))),np.pad(m,1)),2.6)
-# the Kaleidoscope: a big stone ringed with eight points, a pink heart in the middle
-S=230;d=np.zeros((S,S,3));mm=np.zeros((S,S),bool)
-for i in range(8):
-    ang=i*45;h=82 if i%2==0 else 62;a,m=prism(34 if i%2==0 else 26,h,'violet' if i%2==0 else 'deep',R,tip=.4)
-    t=np.radians(ang);r=66+(h-62)/2;im=Image.fromarray(np.zeros((1,1)),'F').rotate(0)
-    iw=34*abs(np.cos(t))+h*abs(np.sin(t));ih=h*abs(np.cos(t))+34*abs(np.sin(t))
-    if i%2:iw=26*abs(np.cos(t))+h*abs(np.sin(t));ih=h*abs(np.cos(t))+26*abs(np.sin(t))
-    paste(d,mm,a,m,S/2-np.sin(t)*r-iw/2-1,S/2-np.cos(t)*r-ih/2-1,ang)
-a,m=polygem(136,136,8,'violet',R,table=.62,rot=.2,jag=.02);paste(d,mm,a,m,S/2-69,S/2-69)
-a,m=polygem(66,66,6,'pink',R,table=.45,rot=.5,jag=.02,gloss=1.8);paste(d,mm,a,m,S/2-34,S/2-34)
-add('kal',finish(d,mm),2.6,92)
-add('tex0',cells(256,34,'rock',R,'rock'),2,80);add('tex1',cells(256,42,'deep',R,'crystal'),2,80);add('tex2',cells(256,46,'hive',R,'hive'),2,80)
-json.dump(out,open('crystal_art.json','w'));print({k:len(v['uri'])for k,v in out.items()},sum(len(v['uri'])for v in out.values()))
-P=Image.new('RGB',(1300,760),(40,20,70));x=y=0;rh=0
-for k,im in prev:
-    if x+im.width>1290:x=0;y+=rh+6;rh=0
-    P.paste(im,(x,y),im if im.mode=='RGBA' else None);x+=im.width+8;rh=max(rh,im.height)
-P.save('/home/claude/lab/shots/art.png')
+def build():
+    global R
+    out={};prev=[]
+    def add(k,im,scale,q=90):out[k]={'uri':uri(im,q),'w':im.width/scale,'h':im.height/scale};prev.append((k,im))
+    # scenery clusters: far (dim) and near (rich)
+    for i,(w,h,n) in enumerate([(70,96,5),(96,70,6),(60,120,4),(110,100,7)]):add(f'far{i}',cluster(w,h,n,'deep',R),2)
+    for i,(w,h,n) in enumerate([(84,76,5),(110,60,6),(64,92,4)]):add(f'near{i}',cluster(w,h,n,'violet',R,'pink'),2)
+    # wall blocks: ordinary, and the glowing weak kind
+    for k,c in(('blk0','violet'),('blk1','violet'),('blk2','violet'),('weak','pink')):
+        a,m=polygem(76,74,int(R.integers(5,8)),c,R,table=.5,rot=R.random()*3,jag=.1);m2=np.pad(m,1);add(k,finish(np.pad(a,((1,1),(1,1),(0,0))),m2),2.6)
+    # mirror: a tall thin cut plate
+    a,m=polygem(64,116,6,'violet',R,table=.6,rot=.5,jag=.06,gloss=1.6);add('mirror',finish(np.pad(a,((1,1),(1,1),(0,0))),np.pad(m,1)),2.6)
+    # the Kaleidoscope: a big stone ringed with eight points, a pink heart in the middle
+    S=230;d=np.zeros((S,S,3));mm=np.zeros((S,S),bool)
+    for i in range(8):
+        ang=i*45;h=82 if i%2==0 else 62;a,m=prism(34 if i%2==0 else 26,h,'violet' if i%2==0 else 'deep',R,tip=.4)
+        t=np.radians(ang);r=66+(h-62)/2;im=Image.fromarray(np.zeros((1,1)),'F').rotate(0)
+        iw=34*abs(np.cos(t))+h*abs(np.sin(t));ih=h*abs(np.cos(t))+34*abs(np.sin(t))
+        if i%2:iw=26*abs(np.cos(t))+h*abs(np.sin(t));ih=h*abs(np.cos(t))+26*abs(np.sin(t))
+        paste(d,mm,a,m,S/2-np.sin(t)*r-iw/2-1,S/2-np.cos(t)*r-ih/2-1,ang)
+    a,m=polygem(136,136,8,'violet',R,table=.62,rot=.2,jag=.02);paste(d,mm,a,m,S/2-69,S/2-69)
+    a,m=polygem(66,66,6,'pink',R,table=.45,rot=.5,jag=.02,gloss=1.8);paste(d,mm,a,m,S/2-34,S/2-34)
+    add('kal',finish(d,mm),2.6,92)
+    add('tex0',cells(256,34,'rock',R,'rock'),2,80);add('tex1',cells(256,42,'deep',R,'crystal'),2,80);add('tex2',cells(256,46,'hive',R,'hive'),2,80)
+    json.dump(out,open('crystal_art.json','w'));print({k:len(v['uri'])for k,v in out.items()},sum(len(v['uri'])for v in out.values()))
+    P=Image.new('RGB',(1300,760),(40,20,70));x=y=0;rh=0
+    for k,im in prev:
+        if x+im.width>1290:x=0;y+=rh+6;rh=0
+        P.paste(im,(x,y),im if im.mode=='RGBA' else None);x+=im.width+8;rh=max(rh,im.height)
+    P.save('/home/claude/lab/shots/art.png')
+if __name__=='__main__':build()

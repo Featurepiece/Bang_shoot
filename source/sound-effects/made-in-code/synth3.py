@@ -49,9 +49,16 @@ def continue_go():      # credit accepted
     return finish(mix(notes([392, 523, 659, 1047], .065, .35), at(hp(noise(N(.25)), 1500) * env(N(.25), .02, .22, 2) * .25, .1, .54)))
 def rush_next():        # boss rush: next target
     return finish(notes([330, 330, 494, 659], .08, .3, .25), drive=1.8)
+def train_horn():       # the Iron Express: a five-note air horn with its echo
+    d = 1.7; n = N(d); x = sum(osc('saw', np.full(n, f) * (1 + .004 * np.sin(2 * np.pi * 5 * np.arange(n) / SR))) for f in (185., 220., 277.2, 311.1, 370.))
+    return finish(lp(x, 2600) * env(n, .05, .5, 2.2, hold=.95) + lp(noise(n), 1800) * env(n, .03, .5, 2, hold=.9) * .3, drive=2.0)
+def train_gun():        # heavy wagon gun
+    d = .28; n = N(d); return finish(mix(osc('sine', sweep(210, 55, .2)) * env(N(.2), .0004, .18, 3) * 1.3, sweep_lp(noise(n), 6000, 500) * env(n, .0004, .16, 4)), drive=2.4)
+def train_tank():       # a fuel tank going up: crack, huge low boom, rolling fire
+    d = 2.0; n = N(d); return finish(mix(hp(noise(N(.1)), 1200) * env(N(.1), .0003, .09, 4), osc('sine', sweep(110, 26, 1.1)) * env(N(1.1), .001, 1.0, 2.6) * 1.8, sweep_lp(noise(n), 5200, 160) * env(n, .004, 1.7, 2.6) * 1.1), drive=2.6)
 SOUNDS3 = {'crystal-chip': crystal_chip, 'crystal-shatter': crystal_shatter, 'mirror-ping': mirror_ping, 'prism-charge': prism_charge, 'prism-fire': prism_fire,
   'kal-break': kal_break, 'tally-tick': tally_tick, 'tally-line': tally_line, 'rank-stamp': rank_stamp, 'rank-top': rank_top, 'continue-tick': continue_tick,
-  'continue-go': continue_go, 'rush-next': rush_next}
+  'continue-go': continue_go, 'rush-next': rush_next, 'train-horn': train_horn, 'train-gun': train_gun, 'train-tank': train_tank}
 if __name__ == '__main__':
     import json, subprocess, base64
     from scipy.io import wavfile
@@ -59,8 +66,7 @@ if __name__ == '__main__':
     res = {}
     for k, f in SOUNDS3.items():
         x = f(); assert np.isfinite(x).all() and abs(x).max() <= 1.0001, k
-        y = resample_poly(x, 1, 2); wavfile.write(k + '.wav', SR // 2, (np.clip(y, -1, 1) * 32767).astype(np.int16))
-        o = subprocess.run(['ffmpeg', '-v', 'error', '-i', k + '.wav', '-c:a', 'libmp3lame', '-q:a', '4', '-f', 'mp3', '-'], capture_output=True).stdout
-        res[k] = 'data:audio/mpeg;base64,' + base64.b64encode(o).decode()
+        wavfile.write(k + '.wav', SR, (np.clip(x, -1, 1) * 32767).astype(np.int16))
+        res[k] = 'data:audio/wav;base64,' + base64.b64encode(open(k + '.wav', 'rb').read()).decode()
         print('%-16s %.2fs rms %.1f dB peak %.2f' % (k, len(x) / SR, 20 * np.log10(np.sqrt((x ** 2).mean())), abs(x).max()))
     json.dump(res, open('sounds3.json', 'w')); print(sum(map(len, res.values())))

@@ -264,3 +264,12 @@ so Steven can tell which build he is playing. Mention the new number when report
 - `source/stage2-build/crystal_art.py` draws the Stage 2 crystals and the three tunnel wall textures (made in code, no Gemini art).
 - `source/sound-effects/made-in-code/synth3.py` makes the 13 new sounds.
 - The pixel font (Press Start 2P, SIL Open Font License) is now built into the page; its licence is in `source/stage2-build/`.
+
+## Version 4.3 (makeover)
+
+Build order, starting from v4.1's `test.html`:
+1. `python3 source/hd_art.py in.html hd.html` rebuilds the pictures from the originals in `source/art` (needs opencv-python-headless).
+2. `python3 source/v43_patch.py hd.html test.html` adds everything else. Game code: `source/worlds/v43.js`.
+
+- `source/worlds/world_art.py` paints the skies, planets, mountains, city, hive interior, ground plating, boulders and the Iron Express.
+- Stage 5 now plays the full Final Battle track (`music/full/stage5.mp3`).
